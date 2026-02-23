@@ -1,0 +1,33 @@
+import express from "express";
+import http from "http";
+import { matchRouter } from "./routes/matches.js";
+import { attachWebSocketServer } from "./ws/server.js";
+
+const PORT = Number(process.env.PORT || 8000);
+const HOST = process.env.HOST || "0.0.0.0";
+
+const app = express();
+const server = http.createServer(app);
+
+// Middleware to parse JSON bodies
+app.use(express.json());
+
+// Root GET route
+app.get("/", (req, res) => {
+  res.send("Hello! The Express server is up and running.");
+});
+
+app.use("/matches", matchRouter); // matches.js
+
+const { broadcastMatchCreated } = attachWebSocketServer(server);
+app.locals.broadcastMatchCreated = broadcastMatchCreated;
+
+// Start the server
+server.listen(PORT, HOST, () => {
+  const baseUrl =
+    HOST === "0.0.0.0" ? `http://localhost:${PORT}` : `http://${HOST}:${PORT}`;
+  console.log(`Server is running on ${baseUrl}`);
+  console.log(
+    `WebSocket Server is running on ${baseUrl.replace("http", "ws")}/ws`,
+  );
+});
